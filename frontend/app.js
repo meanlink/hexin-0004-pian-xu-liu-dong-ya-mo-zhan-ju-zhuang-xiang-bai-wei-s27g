@@ -2,12 +2,14 @@ import {catalogue} from './pages/catalogue.js';
 import {slots} from './pages/slots.js';
 import {fit} from './pages/fit.js';
 import {manifest} from './pages/manifest.js';
+import {recalibrationPage} from './pages/recalibration.js';
 
 export default {
   title: '片序 · 流动牙模展具装箱摆位',
   subtitle: '北枝牙科教育巡讲组',
   pages: [
     {id: 'catalogue', title: '复制件目录', render: catalogue},
+    {id: 'recalibration', title: '复测校正', render: recalibrationPage},
     {id: 'slots', title: '托槽切面', render: slots},
     {id: 'fit', title: '形态比对', render: fit},
     {id: 'manifest', title: '封签交接', render: manifest}

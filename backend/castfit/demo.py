@@ -33,5 +33,26 @@ def seed(db):
         ("SEAL-E-21", "E-21", "R-A4", None, "sealed", "北枝流动讲座 09:00"))
     put(db, "fill_seals", SEAL_COLUMNS,
         ("SEAL-E-14", "E-14", "L-A2", None, "staged", "东城职校 14:30"))
+
+    # 卡尺换档后复测批次：三件复测，四道尺寸各取差值中位数，整批校正（净重不变）。
+    # 三件差值均为 +1.2/+1.1/+1.0/+0.5，故中位数相同；
+    # E-14 校正后在 L-A2 上弓宽、冠高两道余量不足，封签页可直接看到卡点。
+    put(db, "remeasure_batches", ("code", "reason", "state"),
+        ("CAL-001", "卡尺换档后批量复测", "effective"))
+    readings = (
+        ("CAL-001-E-12-R01", "E-12", 53.2, 40.1, 19.0, 14.5),
+        ("CAL-001-E-14-R01", "E-14", 54.2, 42.1, 22.0, 13.5),
+        ("CAL-001-E-16-R01", "E-16", 52.2, 39.1, 18.0, 11.5),
+    )
+    for reading in readings:
+        reading_id = reading[0]
+        if not db.one("SELECT id FROM remeasure_readings WHERE id=%s", (reading_id,)):
+            insert(db, "remeasure_readings",
+                   ("id", "batch_code", "cast_code", "span_mm", "depth_mm",
+                    "crown_mm", "heel_mm", "superseded"),
+                   {**dict(zip(("id", "cast_code", "span_mm", "depth_mm", "crown_mm", "heel_mm"),
+                               reading)),
+                    "batch_code": "CAL-001", "superseded": 0})
+
     return {table: db.one(f"SELECT COUNT(*) AS n FROM {table}")["n"]
             for table in ("teaching_casts", "foam_slots", "fill_seals")}

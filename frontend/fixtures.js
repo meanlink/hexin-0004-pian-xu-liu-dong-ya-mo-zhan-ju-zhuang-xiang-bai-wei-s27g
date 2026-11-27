@@ -5,6 +5,25 @@ export const dimensions = Object.freeze([
 ]);
 export const jawLabels = Object.freeze({L: '左弓', R: '右弓'});
 export const sealLabels = Object.freeze({staged: '待封箱', sealed: '已封箱', released: '已拆箱'});
+export const calibrationLabels = Object.freeze({pending: '待生效', effective: '已生效'});
+
+export function offsetLine(calibration) {
+  if (!calibration) return '';
+  const parts = dimensions.map(([key, title]) => {
+    const value = calibration.offsets[key];
+    const sign = value > 0 ? '+' : '';
+    return title + ' ' + sign + value;
+  });
+  return '校正 ' + parts.join(' / ');
+}
+
+export function calibrationTag(calibration) {
+  if (!calibration) return '';
+  if (!calibration.effective || calibration.state === 'pending') {
+    return tag('复测校正待生效', 'blocked');
+  }
+  return tag('已按 ' + calibration.batch + ' 校正', 'usable');
+}
 
 export function measures(row) {
   return '<dl class="measures">' + dimensions.map(([key, title]) =>

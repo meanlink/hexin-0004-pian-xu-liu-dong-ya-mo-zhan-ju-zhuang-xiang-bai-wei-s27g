@@ -4,6 +4,12 @@ from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
 from castfit.geometry import DIMENSIONS, FEATURES, blockers, clearances
+from castfit.recalibration import (
+    blocked_cast_codes,
+    calibration_index,
+    effective_cast,
+    guard_comparison_open,
+)
 from castfit.stores import all_slots, require
 from infra.db import tx
 
@@ -39,6 +45,7 @@ def analyze(cast, cohort, slots):
                         "blockers": issues})
     results.sort(key=lambda row: (bool(row["blockers"]), row["distance"], row["slot"]))
     return {"cast": cast["code"], "cohort": len(cohort),
+            "calibration": cast.get("calibration"),
             "explained": [round(float(value), 4) for value in model.explained_variance_ratio_],
             "coordinates": [round(float(value), 4) for value in projected[0]],
             "residual": round(error, 4), "candidates": results}
@@ -46,6 +53,14 @@ def analyze(cast, cohort, slots):
 
 def fit_slots(payload):
     with tx() as db:
-        cast = require(db, "teaching_casts", payload["cast"])
-        cohort = db.all("SELECT * FROM teaching_casts WHERE jaw=%s ORDER BY code", (cast["jaw"],))
+        raw = require(db, "teaching_casts", payload["cast"])
+        # 校正生效前暂停比对。
+        guard_comparison_open(db, payload["cast"])
+        index = calibration_index(db)
+        blocked = blocked_cast_codes(db)
+        cast = effective_cast(db, raw, index)
+        cohort_rows = db.all("SELECT * FROM teaching_casts WHERE jaw=%s ORDER BY code", (cast["jaw"],))
+        # 处在未生效复测批次中的复制件不参与训练，避免把待校正读数带进投影。
+        cohort = [effective_cast(db, row, index)
+                  for row in cohort_rows if row["code"] not in blocked]
         return analyze(cast, cohort, all_slots(db))

@@ -15,3 +15,9 @@ export const casts = {
   stage: body => post('/seals', body),
   changeSeal: (code, action) => post('/seals/' + encodeURIComponent(code) + '/' + action)
 };
+
+export const recalibration = {
+  list: () => api('/recalibration'),
+  createBatch: body => post('/recalibration/batches', body),
+  addReading: (code, body) => post('/recalibration/batches/' + encodeURIComponent(code) + '/readings', body)
+};

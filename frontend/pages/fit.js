@@ -1,10 +1,15 @@
 import {casts} from '../cast-api.js';
-import {dimensions, fillOptions} from '../fixtures.js';
+import {dimensions, fillOptions, offsetLine} from '../fixtures.js';
 import {bind} from '../forms.js';
 import {can, esc, flash, table, tag} from '../ui.js';
 
 function fitResults(model) {
+  const calibration = model.calibration ?
+    `<p class="cal-note">${tag('使用校正后新读数', 'usable')}
+      <small>批次 ${esc(model.calibration.batch)}：${esc(offsetLine(model.calibration))}</small></p>` :
+    '<p class="cal-note"><small>该件无复测校正，使用原始读数比对。</small></p>';
   return `<h3>${esc(model.cast)} 的形态残差与空间排序</h3>
+    ${calibration}
     <dl class="fit-terms"><div><dt>同向训练件</dt><dd>${esc(model.cohort)}</dd></div>
     <div><dt>两分量解释方差</dt><dd>${model.explained.map(value => (value * 100).toFixed(1) + '%').join(' / ')}</dd></div>
     <div><dt>重建残差</dt><dd>${esc(model.residual)}</dd></div></dl>

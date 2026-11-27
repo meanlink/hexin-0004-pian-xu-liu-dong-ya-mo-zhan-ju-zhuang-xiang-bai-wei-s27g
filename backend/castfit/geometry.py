@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 DIMENSIONS = ("span_mm", "depth_mm", "crown_mm", "heel_mm")
 FEATURES = (*DIMENSIONS, "mass_g")
+DIMENSION_LABELS = {"span_mm": "弓宽", "depth_mm": "弓深", "crown_mm": "冠高", "heel_mm": "跟高"}
 
 
 class CastInput(BaseModel):
@@ -34,6 +35,18 @@ def clearances(cast, slot):
     return {name: round(slot[name] - cast[name], 2) for name in DIMENSIONS}
 
 
+def dimension_blocks(cast, slot):
+    """逐尺寸返回不满足缓冲要求的切面：尺寸名、名称与剩余净空。"""
+    allowance = slot["allowance_mm"]
+    issues = []
+    for name in DIMENSIONS:
+        clearance = slot[name] - cast[name]
+        if clearance < allowance - 1e-9:
+            issues.append({"dimension": name, "label": DIMENSION_LABELS[name],
+                           "clearance": round(clearance, 2), "allowance": allowance})
+    return issues
+
+
 def blockers(cast, slot, *, occupied=False):
     issues = []
     if cast["jaw"] != slot["jaw"]:
@@ -42,6 +55,6 @@ def blockers(cast, slot, *, occupied=False):
         issues.append("托槽已占用")
     if cast["mass_g"] > slot["mass_g"]:
         issues.append("复制件超过泡棉托槽的承重")
-    if any(cast[name] + slot["allowance_mm"] > slot[name] + 1e-9 for name in DIMENSIONS):
+    if dimension_blocks(cast, slot):
         issues.append("切面余量低于泡棉缓冲要求")
     return issues

@@ -1,5 +1,5 @@
 import {casts} from '../cast-api.js';
-import {jawLabel, jawOptions, measuredFields, measures, sealLabels} from '../fixtures.js';
+import {jawLabel, jawOptions, measuredFields, measures, sealLabels, calibrationTag, offsetLine} from '../fixtures.js';
 import {bind} from '../forms.js';
 import {can, esc, tag, flash} from '../ui.js';
 
@@ -9,6 +9,8 @@ function samples(rows) {
     <div class="sample-meta"><strong>${esc(row.code)}</strong>${jawLabel(row.jaw)}</div>
     <h3>${esc(row.title)}</h3>
     ${measures(row)}
+    ${row.calibration ? `<div class="cal-note">${calibrationTag(row.calibration)}
+      <small>${esc(offsetLine(row.calibration))}（净重 ${esc(row.mass_g)} g 照旧）</small></div>` : ''}
     <footer>${esc(row.mass_g)} g ${tag(sealLabels[row.fill_state] || '未装填')} ${row.slot_code ? esc(row.slot_code) : ''}</footer>
   </article>`).join('');
 }

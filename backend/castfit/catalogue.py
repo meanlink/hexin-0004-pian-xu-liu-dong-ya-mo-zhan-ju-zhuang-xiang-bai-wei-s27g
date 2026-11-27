@@ -3,6 +3,7 @@ from pymysql.err import IntegrityError as MysqlIntegrityError
 from psycopg import IntegrityError as PgIntegrityError
 
 from castfit.geometry import CastInput, SlotInput
+from castfit.recalibration import guard_comparison_open
 from castfit.stores import CAST_COLUMNS, SLOT_COLUMNS, all_casts, all_slots, insert, require
 from infra.auth import access
 from infra.db import tx
@@ -47,4 +48,5 @@ def register_slot(body: SlotInput, user=Depends(access("admin"))):
 def queue_fit(code: str, user=Depends(access("operator", "admin"))):
     with tx() as db:
         require(db, "teaching_casts", code)
+        guard_comparison_open(db, code)
     return {"job_id": enqueue("slot-fit", {"cast": code})}
